@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>心情九宫格</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <!-- 配置Tailwind自定义颜色和字体 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            tangled: '#f472b6', // 纠结-粉色
+            happy: '#4ade80',   // 开心-绿色
+            encourage: '#60a5fa', // 鼓励-蓝色
+            excellent: '#fbbf24', // 优秀-黄色
+            sick: '#94a3b8',    // 生病-灰色
+            cute: '#ec4899',    // 可爱-亮粉
+            angry: '#f87171',   // 生气-红色
+            lieflat: '#a78bfa', // 躺平-紫色
+            sad: '#60a5fa'      // 难过-蓝色
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .mood-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.375rem; /* 减小到原来的一半间距 */
+      }
+      .mood-card {
+        @apply aspect-square rounded-xl flex flex-col items-center justify-center p-1.5 cursor-pointer transition-all duration-300 transform hover:scale-105 hover:shadow-lg; /* 内边距减半 */
+      }
+      .mood-popup {
+        @apply fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-white rounded-2xl p-6 shadow-2xl max-w-md w-full mx-4 transition-all duration-300 scale-0 opacity-0;
+      }
+      .mood-popup.active {
+        @apply scale-100 opacity-100;
+      }
+      .overlay {
+        @apply fixed inset-0 bg-black/50 opacity-0 pointer-events-none transition-opacity duration-300;
+      }
+      .overlay.active {
+        @apply opacity-100 pointer-events-auto;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8 font-sans">
+  <div class="max-w-4xl mx-auto">
+    <header class="text-center mb-8">
+      <h1 class="text-[clamp(1.8rem,5vw,2.5rem)] font-bold text-gray-800 mb-2">心情九宫格</h1>
+      <p class="text-gray-600">选择一种心情，获取随机心情短语</p>
+    </header>
+    
+    <!-- 九宫格心情按钮 - 整体缩小到原来的50% -->
+    <div class="mood-grid max-w-md mx-auto"> <!-- 增加最大宽度限制并居中 -->
+      <!-- 纠结 -->
+      <div class="mood-card bg-tangled/20 border-2 border-tangled text-tangled" data-mood="tangled">
+        <i class="fa fa-question-circle text-2xl mb-0.75"></i> <!-- 图标缩小，间距减半 -->
+        <span class="font-medium text-xs md:text-sm">纠结</span> <!-- 文字缩小 -->
+      </div>
+      
+      <!-- 开心 -->
+      <div class="mood-card bg-happy/20 border-2 border-happy text-happy" data-mood="happy">
+        <i class="fa fa-smile-o text-2xl mb-0.75"></i>
+        <span class="font-medium text-xs md:text-sm">开心</span>
+      </div>
+      
+      <!-- 鼓励 -->
+      <div class="mood-card bg-encourage/20 border-2 border-encourage text-encourage" data-mood="encourage">
+        <i class="fa fa-thumbs-up text-2xl mb-0.75"></i>
+        <span class="font-medium text-xs md:text-sm">鼓励</span>
+      </div>
+      
+      <!-- 优秀 -->
+      <div class="mood-card bg-excellent/20 border-2 border-excellent text-excellent" data-mood="excellent">
+        <i class="fa fa-trophy text-2xl mb-0.75"></i>
+        <span class="font-medium text-xs md:text-sm">优秀</span>
+      </div>
+      
+      <!-- 生病 -->
+      <div class="mood-card bg-sick/20 border-2 border-sick text-sick" data-mood="sick">
+        <i class="fa fa-medkit text-2xl mb-0.75"></i>
+        <span class="font-medium text-xs md:text-sm">生病</span>
+      </div>
+      
+      <!-- 可爱 -->
+      <div class="mood-card bg-cute/20 border-2 border-cute text-cute" data-mood="cute">
+        <i class="fa fa-heart text-2xl mb-0.75"></i>
+        <span class="font-medium text-xs md:text-sm">可爱</span>
+      </div>
+      
+      <!-- 生气 -->
+      <div class="mood-card bg-angry/20 border-2 border-angry text-angry" data-mood="angry">
+        <i class="fa fa-angry text-2xl mb-0.75"></i>
+        <span class="font-medium text-xs md:text-sm">生气</span>
+      </div>
+      
+      <!-- 躺平 -->
+      <div class="mood-card bg-lieflat/20 border-2 border-lieflat text-lieflat" data-mood="lieflat">
+        <i class="fa fa-moon-o text-2xl mb-0.75"></i>
+        <span class="font-medium text-xs md:text-sm">躺平</span>
+      </div>
+      
+      <!-- 难过 -->
+      <div class="mood-card bg-sad/20 border-2 border-sad text-sad" data-mood="sad">
+        <i class="fa fa-frown-o text-2xl mb-0.75"></i>
+        <span class="font-medium text-xs md:text-sm">难过</span>
+      </div>
+    </div>
+  </div>
+  
+  <!-- 弹出窗口 -->
+  <div class="overlay" id="overlay"></div>
+  <div class="mood-popup" id="popup">
+    <div class="flex justify-between items-start mb-4">
+      <h3 class="text-xl font-bold" id="popup-title">心情短语</h3>
+      <button class="text-gray-500 hover:text-gray-800 transition-colors" id="close-btn">
+        <i class="fa fa-times text-xl"></i>
+      </button>
+    </div>
+    <div class="text-gray-700 text-lg" id="popup-content"></div>
+    <div class="mt-6 text-right">
+      <button class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg transition-colors" id="another-btn">
+        再来一条
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // 心情对应的文字列表
+    const moodTexts = {
+      tangled: [
+        "没有所谓“对的选择”，只有把选择做对",
+        "想想你自己真正想要的是什么",
+        "犹豫不会败北！再给自己多一点时间",
+        "理解一切，包括自己",
+        "遗憾的事情太多了，所以没关系尽力就好",
+        "如果事与愿违，那一定另有安排",
+        "大胆去做吧，不做永远不知道结果",
+        "在所有的不确定里好好珍惜每个当下",
+        "我非常相信我自己，不管做什么都正确！",
+        "意难平终将和解，万事终将如意",
+        "做自己吧总会有人因为是你而爱你",
+        "这次我选择自己",
+        "不要慌不要慌太阳下山有月光",
+        "只要活着，就不算是坏结局"
+      ],
+      happy: [
+        "快乐才会幸运起来",
+        "我的任务是天天开心",
+        "我生活 我快乐 我浪漫",
+        "其实人生下一页是幸福",
+        "当幸福来临时我会说谢谢",
+        "幸福迟迟迟迟迟早会来的",
+        "希望你快乐今天 明天 天天",
+        "生活甜甜 好运连连",
+        "热爱生活的一万个理由是？",
+        "陪在身边的 即是最好的",
+        "耳机一戴 快乐摇摆",
+        "被人读懂是世界上最幸福的事",
+        "张望幸福的旁观者也会幸福的",
+        "将开心传递给下一个人吧~"
+      ],
+      encourage: [
+        "你超超超超超棒",
+        "你可以一边害怕一边勇敢",
+        "而恐惧里藏着你想要的奇迹",
+        "再大的困难去解决也就几小时",
+        "正因为你有能力跨越，所以考验才会降临",
+        "允许自己笨拙地开始，不是完美才能起航",
+        "当你决定灿烂，山无遮，海无拦",
+        "披星戴月走过的路，最终将会繁花遍地",
+        "先努力让自己发光，对的人才会迎光而来",
+        "我走得很慢，但我从不后退",
+        "幸福幸福请降临在我手中",
+        "小小情绪轻松拿捏不在话下",
+        "别听建议听听自己",
+        "把自己活成一束光"
+      ],
+      excellent: [
+        "我永远明媚",
+        "无所谓 我爱我的糟糕",
+        "我永远为自己着迷",
+        "我很满意我自己",
+        "我的世界就应该围着我转",
+        "保持自由的灵魂 永不困顿于荆棘",
+        "勇敢点 更广袤的世界在等着我们",
+        "道路是曲折的 前途是光明的",
+        "如果事与愿违 那就再坚持坚持",
+        "你不一定非要活成玫瑰，你愿意的话，做无名小花，做千千万万",
+        "一物降一物，我能降万物",
+        "人间这趟，我翻山越岭，为自己而来。",
+        "千人千面我，永远爱我的每一面"
+      ],
+      sick: [
+        "抱抱，疼痛都飞走",
+        "万物更新，旧疾当愈，长乐常安",
+        "你这么硬朗的身子骨也是躺下了",
+        "看广告复活一下吧",
+        "好好吃药，好好睡觉，好好休息",
+        "新的一天总会来，别担心，一切都会好的",
+        "生病了就歇歇 允许自己「无所事事」",
+        "身体在悄悄修复呢",
+        "阳光会再次拥抱你的",
+        "安心休息，时间是最好的药",
+        "你比想象中更坚韧，别怕",
+        "今日静默休养，明日重拾欢笑",
+        "没有什么能打倒你，疾病也一样"
+      ],
+      cute: [
+        "敏感的人总能感到双倍的痛苦和幸福",
+        "地球可不好混混混混混混混呀…",
+        "这个世界不会有人懂我 除了草莓蛋糕",
+        "我是幸福岛岛民",
+        "人 今天吃什么",
+        "生活要是有投降键我早就按烂了",
+        "人生一波三折，好便宜",
+        "小事化面包，大事化蛋糕",
+        "人为什么一定要往高处走呢，人可以往四处走",
+        "烦恼像雨后的春笋一样，嘿嘿，好好吃啊",
+        "不是恋爱脑 是吃饭脑",
+        "我累累的 痛痛的 懒懒的 废废的",
+        "少叹气 就会幸福了~"
+      ],
+      angry: [
+        "如何呢 那又怎",
+        "我不需要向你证明什么 欲成大树不与草争",
+        "沉默是最高的蔑视",
+        "思想不在一个高度 没必要互相征服",
+        "这个世界上没有那么多重要的人和事",
+        "无所谓，没必要，不至于",
+        "生气增加乳腺癌的几率、心脏损伤、血压飙升、肝气郁结、免疫力下降",
+        "身体是自己的，心情也是自己的",
+        "我自己的感受才是最重要的",
+        "凡事发生必有利于我",
+        "生气5分钟等于熬夜5小时",
+        "每一次生气都是在攻击可爱的自己",
+        "不要拿别人的错误惩罚自己"
+      ],
+      lieflat: [
+        "人，累了就休息吧~",
+        "人生没有标准答案，开心就是满分",
+        "很哇塞的一天，小日子 小生活 小美好",
+        "本周总结:劳劳劳劳劳逸逸结合",
+        "像风一样活着 有方向 但不赶路",
+        "人生是旷野 不是轨道允许自己偶尔脱轨",
+        "在快节奏的世界里 做一只慢悠悠的蜗牛",
+        "阳光好的时候 连发呆都算正经事",
+        "不必总做“正确的事” 偶尔做点快乐的事",
+        "生活不是任务清单，而是一场即兴演出",
+        "夏天就该浪费在树荫、西瓜和无所事事",
+        "世界太吵，记得捂住耳朵生活",
+        "做自己的旁观者，而不是审判者",
+        "像植物一样生长，不着急，但从不停止"
+      ],
+      sad: [
+        "最近的生活主题是挺住",
+        "下雨了 我说的不是天气",
+        "成为遗憾 或许会被记得久一点吧",
+        "手掌就那么大 握不住的东西太多了",
+        "去吹吹风吧 能醒的话 感冒也没关系",
+        "保持快乐的秘诀无所谓没必要",
+        "不开心的选择不算正确",
+        "缓一缓吧 缓到不想要了 就释怀了",
+        "世界有时很冷但总有人愿意为你留一盏灯",
+        "慢慢来 谁还没有一个努力的过程",
+        "今天的不开心到此为止明天依旧光芒万丈",
+        "你值得所有美好 就像春天值得所有花开",
+        "走得慢也好 步子小也好 往前走就好"
+      ]
+    };
+    
+    // 获取DOM元素
+    const moodCards = document.querySelectorAll('.mood-card');
+    const popup = document.getElementById('popup');
+    const popupTitle = document.getElementById('popup-title');
+    const popupContent = document.getElementById('popup-content');
+    const overlay = document.getElementById('overlay');
+    const closeBtn = document.getElementById('close-btn');
+    const anotherBtn = document.getElementById('another-btn');
+    
+    let currentMood = '';
+    
+    // 随机获取一条心情短语
+    function getRandomText(mood) {
+      const texts = moodTexts[mood];
+      const randomIndex = Math.floor(Math.random() * texts.length);
+      return texts[randomIndex];
+    }
+    
+    // 显示弹出窗口
+    function showPopup(mood) {
+      currentMood = mood;
+      // 设置标题和内容
+      popupTitle.textContent = document.querySelector(`[data-mood="${mood}"] span`).textContent + '的心情';
+      popupContent.textContent = getRandomText(mood);
+      // 设置弹出窗口边框颜色
+      popup.style.borderTop = `4px solid ${getComputedStyle(document.documentElement).getPropertyValue(`--tw-text-opacity-${mood}`) || `rgb(var(--${mood}-rgb), var(--tw-text-opacity))`}`;
+      // 显示弹出窗口和遮罩层
+      popup.classList.add('active');
+      overlay.classList.add('active');
+      // 添加动画效果
+      document.body.style.overflow = 'hidden';
+    }
+    
+    // 隐藏弹出窗口
+    function hidePopup() {
+      popup.classList.remove('active');
+      overlay.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+    
+    // 为每个心情卡片添加点击事件
+    moodCards.forEach(card => {
+      card.addEventListener('click', () => {
+        const mood = card.getAttribute('data-mood');
+        showPopup(mood);
+      });
+    });
+    
+    // 关闭按钮点击事件
+    closeBtn.addEventListener('click', hidePopup);
+    
+    // 遮罩层点击事件
+    overlay.addEventListener('click', hidePopup);
+    
+    // 再来一条按钮点击事件
+    anotherBtn.addEventListener('click', () => {
+      if (currentMood) {
+        popupContent.textContent = getRandomText(currentMood);
+        // 添加内容变化动画
+        popupContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+          popupContent.classList.remove('scale-95', 'opacity-0');
+        }, 150);
+      }
+    });
+    
+    // 键盘ESC关闭弹窗
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && popup.classList.contains('active')) {
+        hidePopup();
+      }
+    });
+  </script>
+</body>
+</html>
